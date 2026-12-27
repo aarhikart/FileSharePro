@@ -29,6 +29,24 @@ export async function getDatabase() {
   return client.db(MONGODB_DB);
 }
 
+export async function getUsersCollection() {
+  const db = await getDatabase();
+  const collection = db.collection('users');
+
+  if (!globalForMongo._usersIndexesReady) {
+    globalForMongo._usersIndexesReady = Promise.all([
+      collection.createIndex({ userId: 1 }, { unique: true }),
+      collection.createIndex({ email: 1 }, { unique: true }),
+    ]).catch((err) => {
+      globalForMongo._usersIndexesReady = null;
+      throw err;
+    });
+  }
+
+  await globalForMongo._usersIndexesReady;
+  return collection;
+}
+
 export async function getFilesCollection() {
   const db = await getDatabase();
   const collection = db.collection('file_metadata');
@@ -37,9 +55,9 @@ export async function getFilesCollection() {
     globalForMongo._filesIndexesReady = Promise.all([
       collection.createIndex({ fileId: 1 }, { unique: true }),
       collection.createIndex({ shareId: 1 }, { unique: true }),
-      collection.createIndex({ uploadedAt: -1 }),
-      collection.createIndex({ isShared: 1 }),
-      collection.createIndex({ category: 1 }),
+      collection.createIndex({ ownerId: 1, uploadedAt: -1 }),
+      collection.createIndex({ ownerId: 1, isShared: 1 }),
+      collection.createIndex({ ownerId: 1, category: 1 }),
     ]).catch((err) => {
       globalForMongo._filesIndexesReady = null;
       throw err;

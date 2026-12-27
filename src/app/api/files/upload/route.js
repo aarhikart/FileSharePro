@@ -2,6 +2,7 @@ import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import { NextResponse } from 'next/server';
 import { getFilesCollection, getGridFSBucket } from '@/lib/mongodb';
+import { getSessionUser } from '@/lib/auth';
 import {
   generateFileId,
   generateShareId,
@@ -17,8 +18,15 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(request) {
   try {
+    const user = await getSessionUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+    }
+
     const formData = await request.formData();
-    const multiFiles = formData.getAll('files').filter((item) => item && typeof item.arrayBuffer === 'function');
+    const multiFiles = formData
+      .getAll('files')
+      .filter((item) => item && typeof item.arrayBuffer === 'function');
     const singleFile = formData.get('file');
 
     const incomingFiles = [...multiFiles];
@@ -43,7 +51,10 @@ export async function POST(request) {
     const quotaBytes = getStorageQuotaBytes();
 
     const usageAgg = await collection
-      .aggregate([{ $group: { _id: null, totalBytes: { $sum: '$size' } } }])
+      .aggregate([
+        { $match: { ownerId: user.userId } },
+        { $group: { _id: null, totalBytes: { $sum: '$size' } } },
+      ])
       .toArray();
     let usedBytes = usageAgg[0]?.totalBytes || 0;
 
@@ -72,6 +83,7 @@ export async function POST(request) {
       const uploadStream = bucket.openUploadStream(validation.sanitizedName, {
         contentType: validation.mimeType,
         metadata: {
+          ownerId: user.userId,
           fileId,
           shareId,
           extension: validation.ext,
@@ -82,6 +94,7 @@ export async function POST(request) {
       await pipeline(nodeReadable, uploadStream);
 
       const metadataDoc = {
+        ownerId: user.userId,
         fileId,
         shareId,
         gridfsId: uploadStream.id,
@@ -101,7 +114,6 @@ export async function POST(request) {
       try {
         await collection.insertOne(metadataDoc);
       } catch (dbErr) {
-        // Roll back GridFS chunks if metadata insert fails
         await bucket.delete(uploadStream.id).catch(() => {});
         throw dbErr;
       }

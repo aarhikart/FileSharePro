@@ -1,6 +1,7 @@
 import { ObjectId } from 'mongodb';
 import { NextResponse } from 'next/server';
 import { getFilesCollection, getGridFSBucket } from '@/lib/mongodb';
+import { getSessionUser } from '@/lib/auth';
 import { generateShareId, isValidFileId } from '@/lib/fileConfig';
 import { serializeFileDoc } from '@/lib/formatters';
 import { getRequestOrigin } from '@/lib/requestOrigin';
@@ -10,13 +11,18 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request, context) {
   try {
+    const user = await getSessionUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+    }
+
     const { fileId } = await context.params;
     if (!isValidFileId(fileId)) {
       return NextResponse.json({ error: 'Invalid file ID.' }, { status: 400 });
     }
 
     const collection = await getFilesCollection();
-    const doc = await collection.findOne({ fileId });
+    const doc = await collection.findOne({ fileId, ownerId: user.userId });
     if (!doc) {
       return NextResponse.json({ error: 'File not found.' }, { status: 404 });
     }
@@ -32,6 +38,11 @@ export async function GET(request, context) {
 
 export async function PATCH(request, context) {
   try {
+    const user = await getSessionUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+    }
+
     const { fileId } = await context.params;
     if (!isValidFileId(fileId)) {
       return NextResponse.json({ error: 'Invalid file ID.' }, { status: 400 });
@@ -58,7 +69,7 @@ export async function PATCH(request, context) {
 
     const collection = await getFilesCollection();
     const updatedDoc = await collection.findOneAndUpdate(
-      { fileId },
+      { fileId, ownerId: user.userId },
       { $set: updates },
       { returnDocument: 'after' }
     );
@@ -79,13 +90,18 @@ export async function PATCH(request, context) {
 
 export async function DELETE(_request, context) {
   try {
+    const user = await getSessionUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+    }
+
     const { fileId } = await context.params;
     if (!isValidFileId(fileId)) {
       return NextResponse.json({ error: 'Invalid file ID.' }, { status: 400 });
     }
 
     const collection = await getFilesCollection();
-    const doc = await collection.findOne({ fileId });
+    const doc = await collection.findOne({ fileId, ownerId: user.userId });
     if (!doc) {
       return NextResponse.json({ error: 'File not found.' }, { status: 404 });
     }
@@ -97,14 +113,13 @@ export async function DELETE(_request, context) {
       try {
         await bucket.delete(gridfsObjectId);
       } catch (err) {
-        // Ignore if GridFS chunks were already missing
         if (!String(err?.message || '').includes('File not found')) {
           throw err;
         }
       }
     }
 
-    await collection.deleteOne({ fileId });
+    await collection.deleteOne({ fileId, ownerId: user.userId });
     return NextResponse.json({ ok: true, deletedFileId: fileId });
   } catch (error) {
     console.error('DELETE /api/files/[fileId] error:', error);

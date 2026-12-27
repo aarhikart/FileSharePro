@@ -1,5 +1,9 @@
+import { getSessionUser } from '@/lib/auth';
 import DashboardClient from '@/components/DashboardClient';
 
-export default function HomePage() {
-  return <DashboardClient />;
+export const dynamic = 'force-dynamic';
+
+export default async function HomePage() {
+  const initialUser = await getSessionUser();
+  return <DashboardClient initialUser={initialUser} />;
 }

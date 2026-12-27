@@ -12,6 +12,7 @@ import FilePreviewContent from './FilePreviewContent';
 import UploadSection from './UploadSection';
 import StorageUsageSection from './StorageUsageSection';
 import FileDetailsModal from './FileDetailsModal';
+import AuthScreen from './AuthScreen';
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Overview' },
@@ -21,7 +22,8 @@ const NAV_ITEMS = [
   { id: 'storage', label: 'Storage Usage' },
 ];
 
-export default function DashboardClient() {
+export default function DashboardClient({ initialUser = null }) {
+  const [user, setUser] = useState(initialUser);
   const [activeTab, setActiveTab] = useState('overview');
   const [files, setFiles] = useState([]);
   const [stats, setStats] = useState({
@@ -67,6 +69,7 @@ export default function DashboardClient() {
   }, []);
 
   const fetchFiles = useCallback(async () => {
+    if (!user) return;
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -76,6 +79,10 @@ export default function DashboardClient() {
       if (effectiveShared !== 'all') params.set('shared', effectiveShared);
 
       const res = await fetch(`/api/files?${params.toString()}`, { cache: 'no-store' });
+      if (res.status === 401) {
+        setUser(null);
+        return;
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to load files.');
 
@@ -90,18 +97,30 @@ export default function DashboardClient() {
     } finally {
       setLoading(false);
     }
-  }, [search, category, sharedFilter, activeTab, showToast]);
+  }, [user, search, category, sharedFilter, activeTab, showToast]);
 
   useEffect(() => {
-    fetchHealth();
-  }, [fetchHealth]);
+    if (user) {
+      fetchHealth();
+    }
+  }, [user, fetchHealth]);
 
   useEffect(() => {
+    if (!user) return;
     const timer = setTimeout(() => {
       fetchFiles();
     }, 150);
     return () => clearTimeout(timer);
-  }, [fetchFiles]);
+  }, [user, fetchFiles]);
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    setUser(null);
+    setFiles([]);
+    setSelectedFile(null);
+    setPreviewFile(null);
+    setDeleteTarget(null);
+  };
 
   const handleCopyLink = async (url) => {
     try {
@@ -167,6 +186,17 @@ export default function DashboardClient() {
   );
 
   const showFileManager = activeTab === 'overview' || activeTab === 'all' || activeTab === 'shared';
+
+  if (!user) {
+    return (
+      <AuthScreen
+        onAuthenticated={(loggedInUser) => {
+          setUser(loggedInUser);
+          setActiveTab('overview');
+        }}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-slate-50">
@@ -255,6 +285,20 @@ export default function DashboardClient() {
           <p className="text-[11px] text-slate-500 mt-2">
             {formatBytes(stats.totalBytes)} of {formatBytes(stats.quotaBytes)}
           </p>
+        </div>
+
+        <div className="p-3 mt-2 lg:mt-4 mx-0 lg:mx-3 lg:mb-4 border-t lg:border lg:rounded-xl border-slate-200 bg-white flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-slate-900 truncate">{user.name}</p>
+            <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+          >
+            Sign Out
+          </button>
         </div>
       </aside>
 
