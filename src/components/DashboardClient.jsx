@@ -15,10 +15,12 @@ import UploadSection from './UploadSection';
 import StorageUsageSection from './StorageUsageSection';
 import FileDetailsModal from './FileDetailsModal';
 import AuthScreen from './AuthScreen';
+import NotepadSection from './NotepadSection';
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Overview' },
   { id: 'upload', label: 'Upload Files' },
+  { id: 'notepad', label: 'Live Notepad' },
   { id: 'all', label: 'All Files' },
   { id: 'shared', label: 'Shared Files' },
   { id: 'storage', label: 'Storage Usage' },
@@ -35,7 +37,7 @@ export default function DashboardClient({ initialUser = null }) {
     privateFiles: 0,
     totalBytes: 0,
     totalDownloads: 0,
-    quotaBytes: 512 * 1024 * 1024,
+    quotaBytes: 5 * 1024 * 1024 * 1024 * 1024,
     maxFileSizeBytes: 100 * 1024 * 1024,
     byCategory: [],
   });
@@ -282,13 +284,22 @@ export default function DashboardClient({ initialUser = null }) {
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <Link
               href="/"
               className="hidden sm:inline-flex items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
             >
               Home &amp; Guide
             </Link>
+            {activeTab !== 'notepad' && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('notepad')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs sm:text-sm font-medium text-indigo-700 hover:bg-indigo-100 transition-colors"
+              >
+                Live Notepad
+              </button>
+            )}
             {activeTab !== 'upload' && (
               <button
                 type="button"
@@ -342,6 +353,11 @@ export default function DashboardClient({ initialUser = null }) {
               onUploadComplete={fetchFiles}
               onCopyLink={handleCopyLink}
             />
+          )}
+
+          {/* Live Shareable Notepad Section */}
+          {activeTab === 'notepad' && (
+            <NotepadSection onCopyLink={handleCopyLink} onToast={showToast} />
           )}
 
           {/* Storage Usage Section */}

@@ -259,9 +259,9 @@ export default function LandingPage({ initialUser = null }) {
               </h1>
 
               <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-                FileShare Pro gives you a private personal vault for your documents, images,
-                spreadsheets, and archives. Generate secure shareable URLs in one click, let
-                anyone preview in the browser, and lock or revoke links whenever you want.
+                FileShare Pro gives you a 5 TB personal cloud vault for your files and a{' '}
+                <strong>Live Shareable Notepad</strong>. Generate secure URLs in one click, let
+                anyone preview or collaborate live in the browser, and lock links whenever you want.
               </p>
 
               <div className="flex flex-wrap items-center gap-3.5 pt-2">
@@ -291,9 +291,9 @@ export default function LandingPage({ initialUser = null }) {
               </div>
 
               <div className="pt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-500 font-medium">
-                <span>&bull; Up to 100 MB per file</span>
+                <span>&bull; 5 TB storage per user</span>
+                <span>&bull; Live collaborative notepad</span>
                 <span>&bull; Private per-user dashboard</span>
-                <span>&bull; No recipient login required</span>
               </div>
             </div>
 

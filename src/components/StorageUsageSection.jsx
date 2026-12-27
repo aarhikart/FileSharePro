@@ -4,7 +4,7 @@ import { formatBytes, getCategoryBadgeClasses } from '@/lib/formatters';
 
 export default function StorageUsageSection({ stats }) {
   const totalBytes = stats?.totalBytes || 0;
-  const quotaBytes = stats?.quotaBytes || 512 * 1024 * 1024;
+  const quotaBytes = stats?.quotaBytes || 5 * 1024 * 1024 * 1024 * 1024;
   const remainingBytes = Math.max(0, quotaBytes - totalBytes);
   const percent = Math.min(100, Math.round((totalBytes / quotaBytes) * 1000) / 10);
   const categories = stats?.byCategory || [];

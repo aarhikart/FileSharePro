@@ -3,7 +3,13 @@ export function formatBytes(bytes) {
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   const idx = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
   const value = bytes / Math.pow(1024, idx);
-  return `${value >= 10 || idx === 0 ? value.toFixed(idx === 0 ? 0 : 1) : value.toFixed(2)} ${units[idx]}`;
+  if (idx === 0) return `${Math.round(value)} B`;
+  const formatted = Number.isInteger(value)
+    ? String(value)
+    : value >= 10
+    ? value.toFixed(1)
+    : value.toFixed(2);
+  return `${formatted} ${units[idx]}`;
 }
 
 export function formatDate(dateInput) {
@@ -72,5 +78,23 @@ export function serializeFileDoc(doc, origin = '') {
     permission: doc.permission === 'preview' ? 'preview' : 'download',
     downloadCount: doc.downloadCount || 0,
     uploadedAt: doc.uploadedAt instanceof Date ? doc.uploadedAt.toISOString() : doc.uploadedAt,
+  };
+}
+
+export function serializeNoteDoc(doc, origin = '') {
+  const sharePath = `/note/${doc.shareId}`;
+  return {
+    noteId: doc.noteId,
+    shareId: doc.shareId,
+    sharePath,
+    shareUrl: origin ? `${origin}${sharePath}` : sharePath,
+    title: doc.title || 'Untitled Note',
+    content: doc.content || '',
+    size: Buffer.byteLength(doc.content || '', 'utf8'),
+    isShared: Boolean(doc.isShared),
+    permission: doc.permission === 'edit' ? 'edit' : 'view',
+    lastEditedBy: doc.lastEditedBy || 'Owner',
+    createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : doc.createdAt,
+    updatedAt: doc.updatedAt instanceof Date ? doc.updatedAt.toISOString() : doc.updatedAt,
   };
 }

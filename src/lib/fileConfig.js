@@ -179,8 +179,8 @@ export function getMaxFileSizeBytes() {
 }
 
 export function getStorageQuotaMB() {
-  const parsed = Number(process.env.STORAGE_QUOTA_MB || '512');
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 512;
+  const parsed = Number(process.env.STORAGE_QUOTA_MB || String(5 * 1024 * 1024));
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 5 * 1024 * 1024;
 }
 
 export function getStorageQuotaBytes() {

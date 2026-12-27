@@ -68,6 +68,25 @@ export async function getFilesCollection() {
   return collection;
 }
 
+export async function getNotesCollection() {
+  const db = await getDatabase();
+  const collection = db.collection('notes');
+
+  if (!globalForMongo._notesIndexesReady) {
+    globalForMongo._notesIndexesReady = Promise.all([
+      collection.createIndex({ noteId: 1 }, { unique: true }),
+      collection.createIndex({ shareId: 1 }, { unique: true }),
+      collection.createIndex({ ownerId: 1, updatedAt: -1 }),
+    ]).catch((err) => {
+      globalForMongo._notesIndexesReady = null;
+      throw err;
+    });
+  }
+
+  await globalForMongo._notesIndexesReady;
+  return collection;
+}
+
 export async function getGridFSBucket() {
   const db = await getDatabase();
   return new GridFSBucket(db, {
