@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   FILE_CATEGORIES,
   formatBytes,
@@ -23,6 +25,7 @@ const NAV_ITEMS = [
 ];
 
 export default function DashboardClient({ initialUser = null }) {
+  const router = useRouter();
   const [user, setUser] = useState(initialUser);
   const [activeTab, setActiveTab] = useState('overview');
   const [files, setFiles] = useState([]);
@@ -37,7 +40,6 @@ export default function DashboardClient({ initialUser = null }) {
     byCategory: [],
   });
   const [loading, setLoading] = useState(true);
-  const [dbHealthy, setDbHealthy] = useState(null);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
   const [sharedFilter, setSharedFilter] = useState('all');
@@ -57,16 +59,6 @@ export default function DashboardClient({ initialUser = null }) {
     const timer = setTimeout(() => setToast(null), 3200);
     return () => clearTimeout(timer);
   }, [toast]);
-
-  const fetchHealth = useCallback(async () => {
-    try {
-      const res = await fetch('/api/health');
-      const data = await res.json();
-      setDbHealthy(Boolean(res.ok && data.ok));
-    } catch {
-      setDbHealthy(false);
-    }
-  }, []);
 
   const fetchFiles = useCallback(async () => {
     if (!user) return;
@@ -100,12 +92,6 @@ export default function DashboardClient({ initialUser = null }) {
   }, [user, search, category, sharedFilter, activeTab, showToast]);
 
   useEffect(() => {
-    if (user) {
-      fetchHealth();
-    }
-  }, [user, fetchHealth]);
-
-  useEffect(() => {
     if (!user) return;
     const timer = setTimeout(() => {
       fetchFiles();
@@ -120,6 +106,7 @@ export default function DashboardClient({ initialUser = null }) {
     setSelectedFile(null);
     setPreviewFile(null);
     setDeleteTarget(null);
+    router.push('/');
   };
 
   const handleCopyLink = async (url) => {
@@ -203,7 +190,7 @@ export default function DashboardClient({ initialUser = null }) {
       {/* Sidebar */}
       <aside className="lg:w-64 lg:shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-slate-200">
         <div className="px-5 py-4 lg:py-6 flex items-center justify-between lg:block border-b border-slate-100">
-          <div className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-3 group">
             <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path
@@ -214,31 +201,12 @@ export default function DashboardClient({ initialUser = null }) {
               </svg>
             </div>
             <div>
-              <h1 className="text-base font-bold text-slate-900 leading-tight">FileShare Pro</h1>
+              <h1 className="text-base font-bold text-slate-900 leading-tight group-hover:text-indigo-600 transition-colors">
+                FileShare Pro
+              </h1>
               <p className="text-[11px] text-slate-500">Personal Cloud Vault</p>
             </div>
-          </div>
-
-          <span
-            className={`lg:hidden inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium border ${
-              dbHealthy === true
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                : dbHealthy === false
-                ? 'bg-rose-50 text-rose-700 border-rose-200'
-                : 'bg-slate-100 text-slate-600 border-slate-200'
-            }`}
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                dbHealthy === true
-                  ? 'bg-emerald-500'
-                  : dbHealthy === false
-                  ? 'bg-rose-500'
-                  : 'bg-slate-400'
-              }`}
-            />
-            {dbHealthy === true ? 'Atlas Online' : dbHealthy === false ? 'Atlas Offline' : 'Connecting'}
-          </span>
+          </Link>
         </div>
 
         <nav className="p-3 flex lg:flex-col gap-1 overflow-x-auto">
@@ -315,30 +283,12 @@ export default function DashboardClient({ initialUser = null }) {
           </div>
 
           <div className="flex items-center gap-3">
-            <span
-              className={`hidden lg:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium border ${
-                dbHealthy === true
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : dbHealthy === false
-                  ? 'bg-rose-50 text-rose-700 border-rose-200'
-                  : 'bg-slate-100 text-slate-600 border-slate-200'
-              }`}
+            <Link
+              href="/"
+              className="hidden sm:inline-flex items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
             >
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  dbHealthy === true
-                    ? 'bg-emerald-500'
-                    : dbHealthy === false
-                    ? 'bg-rose-500'
-                    : 'bg-slate-400'
-                }`}
-              />
-              {dbHealthy === true
-                ? 'MongoDB Atlas Connected'
-                : dbHealthy === false
-                ? 'MongoDB Atlas Disconnected'
-                : 'Connecting to Atlas...'}
-            </span>
+              Home &amp; Guide
+            </Link>
             {activeTab !== 'upload' && (
               <button
                 type="button"
@@ -361,7 +311,7 @@ export default function DashboardClient({ initialUser = null }) {
               <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
                 <p className="text-xs font-medium text-slate-500">Total Files</p>
                 <p className="text-2xl font-bold text-slate-900 mt-1">{stats.totalFiles}</p>
-                <p className="text-xs text-slate-500 mt-1">Stored in Atlas GridFS</p>
+                <p className="text-xs text-slate-500 mt-1">In your personal vault</p>
               </div>
               <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
                 <p className="text-xs font-medium text-slate-500">Shared Links Active</p>
@@ -705,8 +655,8 @@ export default function DashboardClient({ initialUser = null }) {
             <h3 className="text-base font-semibold text-slate-900">Delete File Permanently?</h3>
             <p className="text-sm text-slate-600 mt-2">
               This will permanently remove{' '}
-              <span className="font-semibold text-slate-900">{deleteTarget.originalName}</span> and
-              its stored file chunks from MongoDB Atlas. Any existing share link will stop working.
+              <span className="font-semibold text-slate-900">{deleteTarget.originalName}</span> from
+              your personal vault. Any existing share link will stop working.
             </p>
             <div className="mt-6 flex items-center justify-end gap-2.5">
               <button

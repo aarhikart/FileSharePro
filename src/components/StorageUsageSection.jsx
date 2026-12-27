@@ -14,9 +14,9 @@ export default function StorageUsageSection({ stats }) {
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">MongoDB Atlas Storage Usage</h2>
+            <h2 className="text-lg font-semibold text-slate-900">Storage Usage</h2>
             <p className="text-sm text-slate-500 mt-0.5">
-              Actual file bytes stored in MongoDB Atlas GridFS chunks (`uploads.chunks`)
+              Overview of your personal vault space and breakdown across file categories.
             </p>
           </div>
           <div className="text-left sm:text-right">

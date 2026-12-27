@@ -136,7 +136,7 @@ export default function UploadSection({ maxFileSizeBytes, onUploadComplete, onCo
           <div>
             <h2 className="text-lg font-semibold text-slate-900">Upload Files</h2>
             <p className="text-sm text-slate-500 mt-0.5">
-              Upload single or multiple files directly into MongoDB Atlas GridFS (up to{' '}
+              Upload single or multiple files securely into your personal cloud vault (up to{' '}
               {formatBytes(maxFileSizeBytes || 100 * 1024 * 1024)} per file).
             </p>
           </div>
