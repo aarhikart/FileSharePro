@@ -1,0 +1,59 @@
+import { MongoClient, GridFSBucket } from 'mongodb';
+
+const MONGODB_DB = process.env.MONGODB_DB || 'fileshare_pro';
+const globalForMongo = globalThis;
+
+export async function getMongoClient() {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    throw new Error('Missing MONGODB_URI environment variable.');
+  }
+
+  if (!globalForMongo._mongoClientPromise) {
+    const client = new MongoClient(uri, {
+      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 10000,
+      socketTimeoutMS: 60000,
+    });
+    globalForMongo._mongoClientPromise = client.connect().catch((err) => {
+      globalForMongo._mongoClientPromise = null;
+      throw err;
+    });
+  }
+
+  return globalForMongo._mongoClientPromise;
+}
+
+export async function getDatabase() {
+  const client = await getMongoClient();
+  return client.db(MONGODB_DB);
+}
+
+export async function getFilesCollection() {
+  const db = await getDatabase();
+  const collection = db.collection('file_metadata');
+
+  if (!globalForMongo._filesIndexesReady) {
+    globalForMongo._filesIndexesReady = Promise.all([
+      collection.createIndex({ fileId: 1 }, { unique: true }),
+      collection.createIndex({ shareId: 1 }, { unique: true }),
+      collection.createIndex({ uploadedAt: -1 }),
+      collection.createIndex({ isShared: 1 }),
+      collection.createIndex({ category: 1 }),
+    ]).catch((err) => {
+      globalForMongo._filesIndexesReady = null;
+      throw err;
+    });
+  }
+
+  await globalForMongo._filesIndexesReady;
+  return collection;
+}
+
+export async function getGridFSBucket() {
+  const db = await getDatabase();
+  return new GridFSBucket(db, {
+    bucketName: 'uploads',
+    chunkSizeBytes: 261120, // 255 KB chunks
+  });
+}
